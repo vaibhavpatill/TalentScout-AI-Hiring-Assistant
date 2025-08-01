@@ -5,13 +5,19 @@ import re
 from config import ENDING_KEYWORDS, APP_CONFIG
 from llm_service import LLMService
 from data_storage import DataStorage
+from styles import apply_custom_styles, create_header, create_info_card, create_question_card, create_progress_card, create_success_message
+from components import create_skill_tags, create_stats_card
 
 # Configure page
 st.set_page_config(
     page_title="TalentScout - AI Hiring Assistant",
     page_icon="🤖",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
+
+# Apply custom styling
+apply_custom_styles()
 
 # Initialize session state
 if 'conversation_stage' not in st.session_state:
@@ -38,14 +44,17 @@ def validate_email(email):
     return re.match(pattern, email) is not None
 
 def main():
-    st.title("🤖 TalentScout - AI Hiring Assistant")
-    st.markdown("*Practice or conduct technical interviews using smart AI prompts.*")
+    # Custom header
+    create_header()
     
-    # Privacy notice
-    st.info("⚠️ Your data is not stored or shared. All interactions are processed locally and deleted when you close the browser.")
+    # Privacy notice with custom styling
+    create_info_card(
+        "🔒 Privacy Notice", 
+        "Your data is not stored or shared. All interactions are processed locally and deleted when you close the browser."
+    )
     
-    # Candidate Information Form
-    st.header("👤 Candidate Information")
+    # Candidate Information Form with enhanced styling
+    st.markdown("<h2 style='color: #4a5568; margin: 2rem 0 1rem 0;'>👤 Candidate Information</h2>", unsafe_allow_html=True)
     
     col1, col2 = st.columns(2)
     
@@ -59,8 +68,8 @@ def main():
         location = st.text_input("Current Location", key="location")
         position = st.text_input("Desired Position", key="position")
     
-    # Tech Stack Section
-    st.header("💻 Tech Stack and Role")
+    # Tech Stack Section with enhanced styling
+    st.markdown("<h2 style='color: #4a5568; margin: 2rem 0 1rem 0;'>💻 Tech Stack and Role</h2>", unsafe_allow_html=True)
     tech_stack = st.text_area("Your Tech Stack (e.g., Python, Django, OpenCV)", 
                               placeholder="Enter your technologies separated by commas", key="tech_stack")
     
@@ -99,27 +108,31 @@ def main():
     
     # Interview Section
     if st.session_state.conversation_stage == 'interview':
-        st.header("🎯 Technical Interview")
+        st.markdown("<h2 style='color: #4a5568; margin: 2rem 0 1rem 0;'>🎯 Technical Interview</h2>", unsafe_allow_html=True)
         
-        # Display candidate summary
-        with st.expander("Candidate Summary", expanded=False):
+        # Display candidate summary with enhanced styling
+        with st.expander("👤 Candidate Summary", expanded=False):
             info = st.session_state.candidate_info
-            st.write(f"**Name:** {info['full_name']}")
-            st.write(f"**Position:** {info['position']}")
-            st.write(f"**Experience:** {info['years_exp']} years")
-            st.write(f"**Tech Stack:** {info['tech_stack']}")
+            
+            col1, col2 = st.columns(2)
+            with col1:
+                create_stats_card("Experience", f"{info['years_exp']} years", "📈", "#667eea")
+            with col2:
+                create_stats_card("Position", info['position'] or "Not specified", "💼", "#764ba2")
+            
+            create_skill_tags(info['tech_stack'])
         
         # Initialize interview if not started
         if not st.session_state.questions_generated:
             st.session_state.questions_generated = True
         
-        # Question-by-question interface
-        st.subheader(f"Question {st.session_state.current_question_index + 1}")
+        # Progress indicator
+        create_progress_card(st.session_state.current_question_index + 1, 5)
         
         # Generate current question if not exists
         current_q_key = f"question_{st.session_state.current_question_index}"
         if current_q_key not in st.session_state:
-            with st.spinner("Generating question..."):
+            with st.spinner("🤖 Generating personalized question..."):
                 previous_answers = "\n".join([f"Q{i+1}: {st.session_state.answers.get(f'answer_{i}', 'No answer')}" for i in range(st.session_state.current_question_index)])
                 question = generate_next_question(
                     st.session_state.candidate_info['tech_stack'],
@@ -130,44 +143,51 @@ def main():
                 )
                 st.session_state[current_q_key] = question
         
-        # Display current question
-        st.write(f"**{st.session_state[current_q_key]}**")
+        # Display current question with custom styling
+        create_question_card(
+            st.session_state.current_question_index + 1,
+            st.session_state[current_q_key]
+        )
         
-        # Answer input for current question
+        # Enhanced answer input
+        st.markdown("<h4 style='color: #4a5568; margin: 1.5rem 0 0.5rem 0;'>✍️ Your Answer</h4>", unsafe_allow_html=True)
         answer_key = f"answer_{st.session_state.current_question_index}"
         answer = st.text_area(
-            "Your Answer:",
+            "",
             value=st.session_state.answers.get(answer_key, ""),
             key=f"input_{answer_key}",
-            height=100
+            height=120,
+            placeholder="Type your answer here... You can skip if you don't know the answer."
         )
         
         # Update answer in session state (allow empty answers)
         st.session_state.answers[answer_key] = answer
         
-        # Navigation buttons
+        # Enhanced navigation with better spacing
+        st.markdown("<div style='margin: 2rem 0;'></div>", unsafe_allow_html=True)
+        
         col1, col2, col3, col4 = st.columns([1, 1, 1, 1])
         
         with col1:
             if st.session_state.current_question_index > 0:
-                if st.button("← Previous"):
+                if st.button("← Previous", key="prev_btn", help="Go to previous question"):
                     st.session_state.current_question_index -= 1
                     st.rerun()
         
         with col2:
             if st.session_state.current_question_index < 4:  # Max 5 questions (0-4)
-                if st.button("Next →"):
+                if st.button("Next →", key="next_btn", help="Go to next question"):
                     st.session_state.current_question_index += 1
                     st.rerun()
         
         with col3:
-            if st.button("Skip Question"):
+            if st.button("Skip ⏭️", key="skip_btn", help="Skip this question"):
                 if st.session_state.current_question_index < 4:
                     st.session_state.current_question_index += 1
                     st.rerun()
         
         with col4:
-            if st.button("Finish Interview"):
+            if st.button("Finish 🏁", key="finish_btn", help="Complete the interview", type="primary"):
                 # Save interview data
                 storage = DataStorage()
                 questions = {f"question_{i}": st.session_state.get(f"question_{i}", "") for i in range(5)}
@@ -180,24 +200,26 @@ def main():
                 st.session_state.conversation_stage = 'ended'
                 st.rerun()
         
-        # Show progress
-        progress = (st.session_state.current_question_index + 1) / 5
-        st.progress(progress, f"Question {st.session_state.current_question_index + 1} of 5")
+
         
-        # Display previous answers
+        # Enhanced previous answers review
         if st.session_state.answers:
-            with st.expander("Review Previous Answers", expanded=False):
+            with st.expander("📋 Review Previous Answers", expanded=False):
                 for i in range(st.session_state.current_question_index):
                     q_key = f"question_{i}"
                     a_key = f"answer_{i}"
                     if q_key in st.session_state and a_key in st.session_state.answers:
-                        st.write(f"**Q{i+1}:** {st.session_state[q_key]}")
-                        st.write(f"**A{i+1}:** {st.session_state.answers[a_key]}")
-                        st.write("---")
+                        st.markdown(f"""
+                        <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin: 0.5rem 0; border-left: 3px solid #667eea;">
+                            <h5 style="color: #4a5568; margin-bottom: 0.5rem;">Question {i+1}</h5>
+                            <p style="margin-bottom: 0.5rem; color: #2d3748;">{st.session_state[q_key]}</p>
+                            <p style="margin: 0; color: #666; font-style: italic;">Answer: {st.session_state.answers[a_key] or 'No answer provided'}</p>
+                        </div>
+                        """, unsafe_allow_html=True)
     
     # Interview ended
     if st.session_state.conversation_stage == 'ended':
-        st.success(f"Interview completed successfully! Candidate ID: {st.session_state.get('candidate_id', 'N/A')}")
+        create_success_message(f"Interview Completed! Candidate ID: {st.session_state.get('candidate_id', 'N/A')}")
         
         # Show final summary
         st.subheader("Interview Summary")
@@ -211,19 +233,19 @@ def main():
         
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("Start New Interview"):
+            if st.button("🔄 Start New Interview", key="new_interview_btn", help="Begin a fresh interview"):
                 for key in list(st.session_state.keys()):
                     del st.session_state[key]
                 st.rerun()
         
         with col2:
-            if st.button("View All Candidates"):
+            if st.button("📊 View All Candidates", key="view_candidates_btn", help="Review all candidate interviews"):
                 st.session_state.conversation_stage = 'review'
                 st.rerun()
     
     # Review candidates
     if st.session_state.conversation_stage == 'review':
-        st.header("📊 Candidate Review")
+        st.markdown("<h2 style='color: #4a5568; margin: 2rem 0 1rem 0;'>📊 Candidate Review</h2>", unsafe_allow_html=True)
         
         storage = DataStorage()
         candidates = storage.list_all_candidates()
@@ -234,22 +256,33 @@ def main():
             if selected_id:
                 data = storage.load_candidate_data(selected_id)
                 if data:
-                    st.subheader(f"Candidate: {data['candidate_info']['full_name']}")
-                    st.write(f"**Email:** {data['candidate_info'].get('email', 'N/A')}")
-                    st.write(f"**Experience:** {data['candidate_info']['years_exp']} years")
-                    st.write(f"**Tech Stack:** {data['candidate_info']['tech_stack']}")
-                    st.write(f"**Interview Date:** {data['interview_date'][:10]}")
+                    # Enhanced candidate info display
+                    st.markdown(f"<h3 style='color: #667eea; margin: 1rem 0;'>👤 {data['candidate_info']['full_name']}</h3>", unsafe_allow_html=True)
                     
-                    st.subheader("Questions & Answers")
+                    col1, col2, col3 = st.columns(3)
+                    with col1:
+                        create_stats_card("Experience", f"{data['candidate_info']['years_exp']} years", "📈", "#667eea")
+                    with col2:
+                        create_stats_card("Email", "Provided" if data['candidate_info'].get('email') else "Not provided", "📧", "#764ba2")
+                    with col3:
+                        create_stats_card("Interview Date", data['interview_date'][:10], "📅", "#4facfe")
+                    
+                    create_skill_tags(data['candidate_info']['tech_stack'])
+                    
+                    st.markdown("<h3 style='color: #4a5568; margin: 2rem 0 1rem 0;'>📝 Questions & Answers</h3>", unsafe_allow_html=True)
                     for qa in data['questions_and_answers']:
                         if qa['question']:
-                            st.write(f"**Q{qa['question_number']}:** {qa['question']}")
-                            st.write(f"**A{qa['question_number']}:** {qa['answer'] or 'No answer provided'}")
-                            st.write("---")
+                            st.markdown(f"""
+                            <div class="question-card">
+                                <h4 style="color: #4a5568; margin-bottom: 1rem;">Q{qa['question_number']}</h4>
+                                <p style="margin-bottom: 1rem; color: #2d3748;"><strong>Question:</strong> {qa['question']}</p>
+                                <p style="margin: 0; color: #4a5568;"><strong>Answer:</strong> {qa['answer'] or 'No answer provided'}</p>
+                            </div>
+                            """, unsafe_allow_html=True)
         else:
-            st.info("No candidate data found.")
+            create_info_card("📋 No Data", "No candidate interviews found. Complete an interview first to see data here.")
         
-        if st.button("Back to Home"):
+        if st.button("🏠 Back to Home", key="back_home_btn", help="Return to main page"):
             st.session_state.conversation_stage = 'greeting'
             st.rerun()
 
