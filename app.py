@@ -231,60 +231,12 @@ def main():
                 st.write(f"**A{i+1}:** {st.session_state.answers[a_key]}")
                 st.write("---")
         
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("🔄 Start New Interview", key="new_interview_btn", help="Begin a fresh interview"):
-                for key in list(st.session_state.keys()):
-                    del st.session_state[key]
-                st.rerun()
-        
-        with col2:
-            if st.button("📊 View All Candidates", key="view_candidates_btn", help="Review all candidate interviews"):
-                st.session_state.conversation_stage = 'review'
-                st.rerun()
-    
-    # Review candidates
-    if st.session_state.conversation_stage == 'review':
-        st.markdown("<h2 style='color: #4a5568; margin: 2rem 0 1rem 0;'>📊 Candidate Review</h2>", unsafe_allow_html=True)
-        
-        storage = DataStorage()
-        candidates = storage.list_all_candidates()
-        
-        if candidates:
-            selected_id = st.selectbox("Select Candidate ID:", candidates)
-            
-            if selected_id:
-                data = storage.load_candidate_data(selected_id)
-                if data:
-                    # Enhanced candidate info display
-                    st.markdown(f"<h3 style='color: #667eea; margin: 1rem 0;'>👤 {data['candidate_info']['full_name']}</h3>", unsafe_allow_html=True)
-                    
-                    col1, col2, col3 = st.columns(3)
-                    with col1:
-                        create_stats_card("Experience", f"{data['candidate_info']['years_exp']} years", "📈", "#667eea")
-                    with col2:
-                        create_stats_card("Email", "Provided" if data['candidate_info'].get('email') else "Not provided", "📧", "#764ba2")
-                    with col3:
-                        create_stats_card("Interview Date", data['interview_date'][:10], "📅", "#4facfe")
-                    
-                    create_skill_tags(data['candidate_info']['tech_stack'])
-                    
-                    st.markdown("<h3 style='color: #4a5568; margin: 2rem 0 1rem 0;'>📝 Questions & Answers</h3>", unsafe_allow_html=True)
-                    for qa in data['questions_and_answers']:
-                        if qa['question']:
-                            st.markdown(f"""
-                            <div class="question-card">
-                                <h4 style="color: #4a5568; margin-bottom: 1rem;">Q{qa['question_number']}</h4>
-                                <p style="margin-bottom: 1rem; color: #2d3748;"><strong>Question:</strong> {qa['question']}</p>
-                                <p style="margin: 0; color: #4a5568;"><strong>Answer:</strong> {qa['answer'] or 'No answer provided'}</p>
-                            </div>
-                            """, unsafe_allow_html=True)
-        else:
-            create_info_card("📋 No Data", "No candidate interviews found. Complete an interview first to see data here.")
-        
-        if st.button("🏠 Back to Home", key="back_home_btn", help="Return to main page"):
-            st.session_state.conversation_stage = 'greeting'
+        if st.button("🔄 Start New Interview", key="new_interview_btn", help="Begin a fresh interview"):
+            for key in list(st.session_state.keys()):
+                del st.session_state[key]
             st.rerun()
+    
+
 
 if __name__ == "__main__":
     main()
