@@ -101,8 +101,7 @@ def apply_custom_styles():
         background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
     }
     
-    /* Hide Streamlit branding */
-    #MainMenu {visibility: hidden;}
+    /* Hide only footer and header, keep main menu */
     footer {visibility: hidden;}
     header {visibility: hidden;}
     
